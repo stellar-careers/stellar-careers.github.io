@@ -67,7 +67,9 @@ GENERIC_OG = SITE + "/assets/images/og-image.png"     # サイト共通の画像
 # 検索に出さないページ（noindex を付けてよいページ）。転送ページはこの一覧に入れなくてよい
 # pitch-zqzfjtn467: CA採用ピッチ資料。URLを知っている人だけに見せるので、どこからもリンクせず検索にも出さない（2026-11）
 # intro-cyxwv7wqrw: 候補者向けの会社・エージェント紹介。同じくURLを知っている人だけに見せる（2026-11）
-NOINDEX_OK = {"contact-candidate/thanks", "contact-others/thanks", "pitch-zqzfjtn467", "intro-cyxwv7wqrw"}
+# sample-v5pzdwteak: トップとコラムのデザイン見本（ご提案用サンプル）の控え。同じくURLを知っている人だけに見せる（2026-12）
+NOINDEX_OK = {"contact-candidate/thanks", "contact-others/thanks", "pitch-zqzfjtn467", "intro-cyxwv7wqrw",
+              "sample-v5pzdwteak", "sample-v5pzdwteak/blog"}
 # サイト内のどこからもリンクされていなくてよいページ（2026-07 のリニューアルで一覧から外した記事など）
 ORPHAN_OK_PREFIX = ("insight/",)
 INSIGHT_CATS = [("insight-case", "転職体験記"), ("insight-interview", "面接対策"),
