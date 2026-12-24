@@ -48,9 +48,8 @@ Quiz.unlock('player').then(({ token }) => {
     $('net').classList.toggle('on', alive);
     const need = !!st && !joined();
     if (need && $('join').hidden) {
-      // 前のゲームの名前を入れておく
-      const prev = me || old;
-      if (prev && !$('name').value) $('name').value = prev.name;
+      // 前のゲームの名前は残さず、空の状態から登録してもらう
+      $('join').reset();
       const back = !me && old && old.game === st.game;
       $('resume').hidden = !back;
       if (back) $('resume').textContent = old.name + 'さんとして続ける';

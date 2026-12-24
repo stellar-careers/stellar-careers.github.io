@@ -71,6 +71,7 @@ input[type=text],input[type=password],input[type=number],textarea{width:100%;min
 
 /* 設定ダイアログ */
 dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:0;color:var(--ink)}
+dialog.ask-reset{width:min(520px,calc(100vw - 24px))}
 dialog::backdrop{background:#1c2541b3}
 .dlg{padding:20px 24px;display:grid;gap:16px}
 .dlg h2{font-size:22px}

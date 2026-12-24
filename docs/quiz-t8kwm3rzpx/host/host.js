@@ -138,7 +138,6 @@ Quiz.unlock('host').then(bank => {
   });
 
   // ---- 問題と設定 ----
-  let resetArmed = false;
   const locked = i => S.phase !== 'lobby' && i <= S.i; // 出題済みの問題は、並べ替えと削除をしない
   function drawDlg() {
     $('qs').innerHTML = S.questions.map((x, i) => `<fieldset data-i="${i}"><legend>第${i + 1}問</legend>
@@ -147,7 +146,6 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
 <div class="row"><button type="button" data-act="up" ${i === 0 || locked(i - 1) ? 'disabled' : ''}>上へ</button><button type="button" data-act="down" ${i === S.questions.length - 1 || locked(i) ? 'disabled' : ''}>下へ</button><button type="button" data-act="more" ${x.choices.length >= 6 || locked(i) ? 'disabled' : ''}>選択肢を増やす</button><button type="button" data-act="less" ${x.choices.length <= 2 || locked(i) ? 'disabled' : ''}>選択肢を減らす</button><button type="button" data-act="del" ${locked(i) ? 'disabled' : ''}>この問題を削除</button></div></fieldset>`).join('');
     $('ps').innerHTML = Object.entries(S.players).map(([id, p]) => `<div class="row"><strong>${esc(p.name)}</strong><button type="button" data-kick="${id}">参加を取り消す</button></div>`).join('');
     $('maxmsg').textContent = `満点は、半年未満の人が${maxScore()}点、半年以上の人が${START_SENIOR + S.questions.length}点です（全${S.questions.length}問）。`;
-    resetArmed = false; $('reset').textContent = 'ゲームを最初からにする';
   }
   $('open').addEventListener('click', () => { $('dlgerr').textContent = ''; drawDlg(); $('dlg').showModal(); });
   $('close').addEventListener('click', () => $('dlg').close());
@@ -171,7 +169,7 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
     S.edited = true; commit(); drawDlg();
   });
   $('restore').addEventListener('click', () => {
-    if (S.phase !== 'lobby') { $('dlgerr').textContent = 'ゲーム中は戻せません。先に「ゲームを最初からにする」を押してください。'; return; }
+    if (S.phase !== 'lobby') { $('dlgerr').textContent = 'ゲーム中は戻せません。この画面を閉じて、右上の「リセット」を押してください。'; return; }
     S.edited = false; S.ver = ''; refill(); $('dlgerr').textContent = '用意された問題に戻しました。'; commit(); drawDlg();
   });
   $('add').addEventListener('click', () => { const x = newQ(); S.questions.push(x); S.edited = true; commit(); drawDlg(); $('t' + x.id).focus(); });
@@ -180,10 +178,14 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
     if (!id) return;
     delete S.players[id]; S.removed.push(id); net?.clear('p/' + id); commit(); drawDlg();
   });
-  $('reset').addEventListener('click', e => {
-    if (!resetArmed) { resetArmed = true; e.target.textContent = '本当に最初からにする'; return; }
-    restart(); $('dlg').close();
+  // 全員の登録・回答・点数を消して、登録の画面からやり直す
+  $('reset').addEventListener('click', () => {
+    const n = Object.keys(S.players).length;
+    $('rmsg').textContent = `${n ? `参加者${n}人の` : ''}登録、回答、点数をすべて消します。参加者の画面は登録に戻り、第1問から始められます。`;
+    $('rdlg').showModal();
   });
+  $('rno').addEventListener('click', () => $('rdlg').close());
+  $('ryes').addEventListener('click', () => { $('rdlg').close(); restart(); });
   $('save').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ questions: S.questions }, null, 2)], { type: 'application/json' }));
@@ -195,7 +197,7 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
     const f = e.target.files[0];
     e.target.value = '';
     if (!f) return;
-    if (S.phase !== 'lobby') { $('dlgerr').textContent = 'ゲーム中は読み込めません。先に「ゲームを最初からにする」を押してください。'; return; }
+    if (S.phase !== 'lobby') { $('dlgerr').textContent = 'ゲーム中は読み込めません。この画面を閉じて、右上の「リセット」を押してください。'; return; }
     try {
       takeIn(JSON.parse(await f.text())); S.edited = true;
       $('dlgerr').textContent = ''; commit(); drawDlg();
@@ -229,7 +231,7 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
   if (!navigator.locks) start();
   else navigator.locks.request(KEY, { steal: true }, () => { start(); return new Promise(() => {}); }).catch(() => {
     dead = true;
-    if ($('dlg').open) $('dlg').close();
+    for (const d of [$('dlg'), $('rdlg')]) if (d.open) d.close();
     document.querySelector('.host').innerHTML = '<section class="stage"><p class="q">新しく開いた管理者画面に切り替わりました</p><p>このタブは閉じてください。</p></section>';
   });
 });

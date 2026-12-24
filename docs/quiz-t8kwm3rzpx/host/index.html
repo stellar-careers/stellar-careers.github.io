@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="../quiz.css?v=7">
+  <link rel="stylesheet" href="../quiz.css?v=8">
 </head>
 <body>
   <!-- 研修クイズの管理者画面（Teams で画面共有する側）。問題と正解は vault.js に暗号化して入っていて、管理者用のパスワードで開く -->
@@ -27,6 +27,7 @@
       <span class="net" id="net">接続中</span>
       <button type="button" id="copy">参加URLをコピー</button>
       <button type="button" id="open">問題と設定</button>
+      <button type="button" id="reset">リセット</button>
     </header>
     <div class="ask">
       <section class="stage" id="stage" aria-live="polite"></section>
@@ -43,14 +44,21 @@
       <p id="maxmsg"></p>
       <div id="ps"></div>
       <div class="row"><button type="button" id="save">問題をファイルに保存</button><button type="button" id="load">ファイルから読み込む</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="問題ファイル"></div>
-      <div class="row"><button type="button" id="reset">ゲームを最初からにする</button><span id="resetmsg">参加者と点数が消えます。問題とURLは残ります。</span></div>
       <p class="err" id="dlgerr" role="alert"></p>
       <div class="row end"><button type="button" class="main" id="close">閉じる</button></div>
     </div>
   </dialog>
+  <dialog class="ask-reset" id="rdlg" aria-labelledby="rdlgt">
+    <div class="dlg">
+      <h2 id="rdlgt">最初からやり直しますか？</h2>
+      <p id="rmsg"></p>
+      <p>問題、参加URL、パスワードはそのままです。</p>
+      <div class="row end"><button type="button" id="rno">やめる</button><button type="button" class="main" id="ryes">リセットする</button></div>
+    </div>
+  </dialog>
   <script src="../mqtt.min.js"></script>
-  <script src="../vault.js?v=7"></script>
-  <script src="../quiz.js?v=7"></script>
-  <script src="host.js?v=7"></script>
+  <script src="../vault.js?v=8"></script>
+  <script src="../quiz.js?v=8"></script>
+  <script src="host.js?v=8"></script>
 </body>
 </html>
