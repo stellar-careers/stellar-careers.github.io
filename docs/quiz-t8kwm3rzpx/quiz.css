@@ -103,13 +103,13 @@ legend{font-weight:800;padding:0 6px}
 .result.ng{color:var(--ng)}
 .hero{height:120px;display:grid;place-items:center}
 .hero svg{height:120px;width:110px}
-.mini{background:#fff;border-radius:20px;padding:14px 18px;display:grid;gap:10px}
-.mini .r{display:grid;grid-template-columns:3em minmax(0,8em) 1fr 2.4em;gap:8px;align-items:center;font-weight:800}
-.mini .r span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini .r span:last-child{text-align:right}
-.mini .r.me{background:#fff3c4;margin:0 -8px;padding:0 8px;border-radius:8px}
-.mini .t{height:12px;border-radius:6px;background:#e4ebf1;overflow:hidden}
-.mini .t i{display:block;height:100%;border-radius:6px;transition:width 1.2s}
+.who .sub span{display:inline-block;white-space:nowrap}
+.lane.me .who{background:var(--gold)}
+.lane.me .sub{color:var(--ink)}
+.play .race{height:520px;border-radius:20px}
+@media(max-width:899px){.play .race{gap:2px;padding:0 8px 10px 2px}.play .ax{width:44px;margin-bottom:104px}.play .ax span{font-size:13px;right:5px}.play .run{top:92px}.play .who{height:104px;margin:0 1px;padding:0 1px;border-radius:12px}.play .who .nm{font-size:12px;white-space:normal;overflow-wrap:anywhere;max-height:2.4em}.play .who .sc{font-size:20px}.play .who .sub{font-size:12px}.play .climber{width:52px}.play .ladder{width:34px;border-width:0 5px}.play .pop{font-size:13px;padding:0 5px}}
+@media(max-width:374px){.play .who .nm{font-size:11px}.play .who .sc{font-size:17px;white-space:nowrap}.play .who .sub span+span{display:none}}
+@media(min-width:900px){.play{width:min(1280px,100%);display:grid;grid-template:auto 1fr/minmax(0,9fr) minmax(0,11fr);align-items:start;gap:16px 20px;padding:18px 24px}.play>header{grid-column:1/-1}.play .race{height:calc(100dvh - 90px);min-height:500px}.play>.card:has(~.race[hidden]){grid-column:1/-1;width:min(560px,100%);margin:0 auto}}
 .err{color:var(--ng);font-weight:700}
 @media(max-width:800px){.host{display:block;height:auto}.race{height:560px}.climber{width:56px}.host>header,.stage,.bar{padding-left:14px;padding-right:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

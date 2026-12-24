@@ -72,6 +72,52 @@ const Quiz = (() => {
 <circle cx="44" cy="33" r="2.2" fill="#1c2541"/><circle cx="57" cy="33" r="2.2" fill="#1c2541"/><path d="M45 40q5 5 10 0" fill="none" stroke="#8a3b22" stroke-width="2.2" stroke-linecap="round"/></svg>`;
   };
 
+  // 全員の達成状況（はしご）。管理者画面と参加者画面で同じものを使う。me は自分のID（参加者画面だけ）
+  function race(box) {
+    box.innerHTML = `<svg class="sky" viewBox="0 0 700 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="610" cy="78" r="34" fill="#fff3c9"/>
+      <g fill="#fff" opacity=".85"><path d="M70 120a22 22 0 0 1 36-17 30 30 0 0 1 56 6 20 20 0 0 1 6 39H78a16 16 0 0 1-8-28Z"/><path d="M420 200a18 18 0 0 1 30-13 25 25 0 0 1 46 5 16 16 0 0 1 5 32h-74a13 13 0 0 1-7-24Z"/><path d="M190 330a15 15 0 0 1 25-11 21 21 0 0 1 38 4 14 14 0 0 1 4 27h-62a11 11 0 0 1-5-20Z"/></g>
+      <path d="M0 470c90-70 190-60 290-10s250 20 410-50v250H0Z" fill="#d5ead9"/><path d="M0 540c130-50 260-30 380 0s220 10 320-30v150H0Z" fill="#bfdfc8"/>
+    </svg><div class="ax"><div class="run"></div></div>`;
+    const axis = box.querySelector('.ax .run');
+    const lanes = new Map();
+    return ({ list, phase, max, me }) => {
+      const pos = n => Math.min(100, Math.max(0, n / max * 100));
+      // 目盛りは5点ごとと満点。満点のすぐ下の目盛りは重なるので出さない
+      let ax = `<span style="bottom:100%">${max}点</span>`;
+      for (let n = 0; n < max; n += 5) if (max - n >= 2) ax += `<span style="bottom:${pos(n)}%">${n}点</span>`;
+      axis.innerHTML = ax;
+      for (const [id, el] of lanes) if (!list.some(p => p.id === id)) { el.remove(); lanes.delete(id); }
+      box.querySelectorAll('.empty').forEach(e => e.remove());
+      for (const p of list) {
+        let el = lanes.get(p.id);
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'lane';
+          el.innerHTML = `<div class="course"><div class="run"><div class="ladder"></div><div class="climber">${climber(p.color)}<span class="pop" hidden></span></div></div></div><div class="who"><span class="nm"></span><span class="sc"></span><span class="sub"></span></div>`;
+          el.querySelector('.nm').textContent = p.name;
+          el.querySelector('.climber').style.bottom = pos(p.score) + '%';
+          el.dataset.score = p.score;
+          el.classList.toggle('me', p.id === me);
+          lanes.set(p.id, el); box.append(el);
+        }
+        el.querySelector('.sc').textContent = p.score + '点';
+        el.querySelector('.sub').innerHTML = phase === 'lobby' ? (p.senior ? '半年以上' : '半年未満') : `<span>${+p.rank}位</span> <span>正解${+p.right}問</span>`;
+        el.querySelector('.ladder').style.setProperty('--n', max);
+        const r = el.querySelector('.climber'), pop = el.querySelector('.pop');
+        r.style.bottom = pos(p.score) + '%';
+        if (+el.dataset.score !== p.score) {
+          el.dataset.score = p.score;
+          r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
+        }
+        const text = phase === 'question' ? (p.done ? '回答済み' : '') : phase === 'reveal' ? (p.ok ? '正解 +1' : p.done ? '不正解' : '未回答') : phase === 'final' && p.rank === 1 ? '優勝！' : '';
+        pop.hidden = !text; pop.textContent = text;
+        pop.classList.toggle('ng', phase === 'reveal' && !p.ok);
+      }
+      if (phase === 'lobby') for (let n = list.length; n < 5; n++) box.insertAdjacentHTML('beforeend', `<div class="lane empty"><div class="course"><div class="run"><div class="ladder" style="--n:${max}"></div></div></div><div class="who"><span class="nm">参加待ち</span></div></div>`);
+    };
+  }
+
   // パスワードの入力欄を出し、合っていれば暗号化された中身を返す。合うまで先へ進めない
   function unlock(kind) {
     const v = window.QUIZ_VAULT[kind], K = 'stella-quiz-pass-' + kind, bytes = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
@@ -99,5 +145,5 @@ const Quiz = (() => {
     }));
   }
   const same = (a, b) => !!a && !!b && a.length === b.length && a.every(x => b.includes(x));
-  return { connect, unlock, same, hex, esc, qText, climber, COLORS, START_SENIOR: 0, START_JUNIOR: 5 };
+  return { connect, unlock, race, same, hex, esc, qText, climber, COLORS, START_SENIOR: 0, START_JUNIOR: 5 };
 })();

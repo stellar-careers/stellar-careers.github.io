@@ -1,7 +1,7 @@
 /* 管理者画面。ゲームの進行と採点はすべてここで行い、参加者には表示用の内容だけを送る。
    正解は発表するまで参加者へ送らない。 */
 Quiz.unlock('host').then(bank => {
-  const { esc, qText, climber, hex, same, START_SENIOR, START_JUNIOR } = Quiz;
+  const { esc, qText, hex, same, START_SENIOR, START_JUNIOR } = Quiz;
   const $ = id => document.getElementById(id);
   const KEY = 'stella-quiz-host2';
   const newQ = (text = '', choices = ['', '', '', ''], answer = []) => ({ id: hex(4), text, choices, answer });
@@ -39,7 +39,7 @@ Quiz.unlock('host').then(bank => {
       no: show ? S.i + 1 : 0, total: S.questions.length,
       q: show ? { id: x.id, text: x.text, choices: x.choices, multi: x.answer.length > 1 } : null,
       answer: open ? x.answer : null,
-      players: standings().map(({ id, name, senior, color, score, rank, c, ok }) => ({ id, name, senior, color, score, rank, ...(open ? { c, ok } : {}) })),
+      players: standings().map(({ id, name, senior, color, score, right, rank, c, ok }) => ({ id, name, senior, color, score, right, rank, done: !!c, ...(open ? { c, ok } : {}) })),
       acks: Object.fromEntries(Object.entries(S.players).map(([id, p]) => [id, p.rev])),
     });
   }
@@ -69,43 +69,7 @@ Quiz.unlock('host').then(bank => {
     commit();
   }
 
-  const lanes = new Map();
-  function drawRace(list) {
-    const max = maxScore(), pos = n => Math.min(100, Math.max(0, n / max * 100));
-    // 目盛りは5点ごとと満点。満点のすぐ下の目盛りは重なるので出さない
-    let ax = `<span style="bottom:100%">${max}点</span>`;
-    for (let n = 0; n < max; n += 5) if (max - n >= 2) ax += `<span style="bottom:${pos(n)}%">${n}点</span>`;
-    $('ax').innerHTML = ax;
-    const box = $('race');
-    for (const [id, el] of lanes) if (!list.some(p => p.id === id)) { el.remove(); lanes.delete(id); }
-    box.querySelectorAll('.empty').forEach(e => e.remove());
-    for (const p of list) {
-      let el = lanes.get(p.id);
-      if (!el) {
-        el = document.createElement('div');
-        el.className = 'lane';
-        el.innerHTML = `<div class="course"><div class="run"><div class="ladder"></div><div class="climber">${climber(p.color)}<span class="pop" hidden></span></div></div></div><div class="who"><span class="nm"></span><span class="sc"></span><span class="sub"></span></div>`;
-        el.querySelector('.nm').textContent = p.name;
-        el.querySelector('.climber').style.bottom = pos(p.score) + '%';
-        el.dataset.score = p.score;
-        lanes.set(p.id, el); box.append(el);
-      }
-      el.querySelector('.sc').textContent = p.score + '点';
-      el.querySelector('.sub').textContent = S.phase === 'lobby' ? (p.senior ? '半年以上' : '半年未満') : `${p.rank}位 正解${p.right}問`;
-      el.querySelector('.ladder').style.setProperty('--n', max);
-      const r = el.querySelector('.climber'), pop = el.querySelector('.pop');
-      r.style.bottom = pos(p.score) + '%';
-      if (+el.dataset.score !== p.score) {
-        el.dataset.score = p.score;
-        r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
-      }
-      const text = S.phase === 'question' ? (p.c ? '回答済み' : '') : S.phase === 'reveal' ? (p.ok ? '正解 +1' : p.c ? '不正解' : '未回答') : S.phase === 'final' && p.rank === 1 ? '優勝！' : '';
-      pop.hidden = !text; pop.textContent = text;
-      pop.classList.toggle('ng', S.phase === 'reveal' && !p.ok);
-    }
-    if (S.phase === 'lobby') for (let n = list.length; n < 5; n++) box.insertAdjacentHTML('beforeend', `<div class="lane empty"><div class="course"><div class="run"><div class="ladder" style="--n:${max}"></div></div></div><div class="who"><span class="nm">参加待ち</span></div></div>`);
-  }
-
+  const drawRace = Quiz.race($('race'));
   function drawStage(list) {
     const x = q();
     let h;
@@ -128,7 +92,7 @@ Quiz.unlock('host').then(bank => {
   function draw() {
     if (dead) return;
     const list = standings(), x = q(), n = list.length, a = list.filter(p => p.c != null).length;
-    drawStage(list); drawRace(list);
+    drawStage(list); drawRace({ list: list.map(p => ({ ...p, done: !!p.c })), phase: S.phase, max: maxScore() });
     $('net').textContent = online ? '接続済み' : '接続中';
     $('net').classList.toggle('on', online);
     const bad = S.questions.findIndex(v => !ready(v)), lastQ = S.i >= S.questions.length - 1, b = $('next');

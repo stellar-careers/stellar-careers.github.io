@@ -1,7 +1,8 @@
 /* 参加者画面 */
 Quiz.unlock('player').then(({ token }) => {
-  const { esc, qText, climber, COLORS } = Quiz;
+  const { esc, qText, climber } = Quiz;
   const $ = id => document.getElementById(id);
+  const drawRace = Quiz.race($('race'));
   const code = location.hash.slice(1).toLowerCase();
   const KEY = 'stella-quiz-me2-' + code.slice(0, 16);
   // タブごとに別の参加者になれるよう sessionStorage を優先し、閉じても戻れるよう localStorage にも残す
@@ -64,12 +65,9 @@ Quiz.unlock('player').then(({ token }) => {
         if (f != null) $('card').querySelector(`[data-c="${f}"]`)?.focus();
       }
     }
-    const show = joined() && !!mine() && st.phase !== 'lobby';
-    $('mini').hidden = !show;
-    if (show) $('mini').innerHTML = [...st.players].sort((a, b) => a.rank - b.rank).map(p => {
-      const w = Math.min(100, Math.max(3, p.score / st.max * 100));
-      return `<div class="r ${p.id === me.id ? 'me' : ''}"><span>${p.rank}位</span><span>${esc(p.name)}</span><span class="t"><i style="width:${w}%;background:${COLORS[p.color % COLORS.length]}"></i></span><span>${p.score}</span></div>`;
-    }).join('');
+    const show = joined() && !!mine();
+    $('race').hidden = !show;
+    if (show) drawRace({ list: st.players, phase: st.phase, max: st.max, me: me.id });
   }
 
   $('card').addEventListener('click', e => {
