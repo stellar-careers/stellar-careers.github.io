@@ -36,9 +36,9 @@ Quiz.unlock('player').then(({ token }) => {
     }
     if (st.phase === 'reveal') {
       const r = p.c == null ? ['ng', '時間切れ'] : p.ok ? ['ok', '正解！ +1点'] : ['ng', '残念、不正解'];
-      return `${no}<p class="result ${r[0]}">${r[1]}</p><h2>${qText(st.q.text)}</h2>${choices(p.c || [], st.answer, true)}<p><strong>${p.goal ? 'ゴールしました！' : `いま${p.score}点。ゴールまであと${st.goal - p.score}点です。`}</strong></p>`;
+      return `${no}<p class="result ${r[0]}">${r[1]}</p><h2>${qText(st.q.text)}</h2>${choices(p.c || [], st.answer, true)}<p><strong>いま${p.score}点、${p.rank}位です。</strong></p>`;
     }
-    return `<div class="hero">${climber(p.color)}</div><p class="result">${p.rank}位</p><h2>${esc(p.name)}さんは${p.score}点でした</h2><p>${p.goal ? 'ゴール達成です。おつかれさまでした。' : 'おつかれさまでした。'}</p>`;
+    return `<div class="hero">${climber(p.color)}</div><p class="result">${p.rank}位</p><h2>${esc(p.name)}さんは${p.score}点でした</h2><p>おつかれさまでした。</p>`;
   }
 
   function draw() {
@@ -67,7 +67,7 @@ Quiz.unlock('player').then(({ token }) => {
     const show = joined() && !!mine() && st.phase !== 'lobby';
     $('mini').hidden = !show;
     if (show) $('mini').innerHTML = [...st.players].sort((a, b) => a.rank - b.rank).map(p => {
-      const w = Math.min(100, Math.max(3, p.score / st.goal * 100));
+      const w = Math.min(100, Math.max(3, p.score / st.max * 100));
       return `<div class="r ${p.id === me.id ? 'me' : ''}"><span>${p.rank}位</span><span>${esc(p.name)}</span><span class="t"><i style="width:${w}%;background:${COLORS[p.color % COLORS.length]}"></i></span><span>${p.score}</span></div>`;
     }).join('');
   }

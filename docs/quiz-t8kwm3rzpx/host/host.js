@@ -8,27 +8,26 @@ Quiz.unlock('host').then(bank => {
   const fresh = () => ({ game: hex(4), phase: 'lobby', i: 0, players: {}, removed: [], done: [] });
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)); localStorage.removeItem('stella-quiz-host'); } catch (e) { S = null; }
-  if (!S?.code) S = { code: hex(24), rev: 0, goal: 10, ver: '', edited: false, questions: [], ...fresh() };
+  if (!S?.code) S = { code: hex(24), rev: 0, ver: '', edited: false, questions: [], ...fresh() };
   let dead = false, net = null, online = false, saveErr = false, stageHtml = '';
   const joinUrl = new URL('../#' + S.code, location.href).href;
   const q = () => S.questions[S.i];
+  const maxScore = () => START_JUNIOR + S.questions.length; // 半年未満の人が全問正解したときの点数
   const ready = x => x.text.trim() && x.choices.filter(c => c.trim()).length >= 2 && x.choices.every(c => c.trim()) && x.answer.length > 0;
 
   // 発表済みの問題だけで採点する。正解を直すと点数も自動で直る
   function standings() {
     const list = Object.entries(S.players).map(([id, p]) => {
-      let score = p.senior ? START_SENIOR : START_JUNIOR, right = 0, at = null;
-      S.done.forEach((qid, n) => {
+      let score = p.senior ? START_SENIOR : START_JUNIOR, right = 0;
+      S.done.forEach(qid => {
         const x = S.questions.find(v => v.id === qid);
         if (x && x.answer.length && same(p.ans[qid], x.answer)) { score++; right++; }
-        if (at == null && score >= S.goal) at = n;
       });
       const cur = q() && p.ans[q().id];
-      return { id, name: p.name, senior: p.senior, color: p.color, score, right, at, goal: at != null, c: cur ?? null, ok: !!cur && same(cur, q().answer) };
+      return { id, name: p.name, senior: p.senior, color: p.color, score, right, c: cur ?? null, ok: !!cur && same(cur, q().answer) };
     });
-    // 先にゴールした人が上。未ゴールは点数順。同じなら同順位
-    const v = p => p.goal ? 100000 - p.at : p.score;
-    for (const p of list) p.rank = 1 + list.filter(o => v(o) > v(p)).length;
+    // 点数順。同じ点なら同順位
+    for (const p of list) p.rank = 1 + list.filter(o => o.score > p.score).length;
     return list;
   }
 
@@ -36,11 +35,11 @@ Quiz.unlock('host').then(bank => {
     if (!net || dead) return;
     const x = q(), show = S.phase === 'question' || S.phase === 'reveal', open = S.phase === 'reveal';
     net.publish('s', {
-      rev: S.rev, game: S.game, phase: S.phase, goal: S.goal, removed: S.removed,
+      rev: S.rev, game: S.game, phase: S.phase, max: maxScore(), removed: S.removed,
       no: show ? S.i + 1 : 0, total: S.questions.length,
       q: show ? { id: x.id, text: x.text, choices: x.choices, multi: x.answer.length > 1 } : null,
       answer: open ? x.answer : null,
-      players: standings().map(({ id, name, senior, color, score, rank, goal, c, ok }) => ({ id, name, senior, color, score, rank, goal, ...(open ? { c, ok } : {}) })),
+      players: standings().map(({ id, name, senior, color, score, rank, c, ok }) => ({ id, name, senior, color, score, rank, ...(open ? { c, ok } : {}) })),
       acks: Object.fromEntries(Object.entries(S.players).map(([id, p]) => [id, p.rev])),
     });
   }
@@ -72,10 +71,10 @@ Quiz.unlock('host').then(bank => {
 
   const lanes = new Map();
   function drawRace(list) {
-    const pos = n => Math.min(100, Math.max(0, n / S.goal * 100));
-    const step = S.goal > 24 ? 5 : S.goal > 14 ? 2 : 1;
-    let ax = '<span style="bottom:100%"><b>ゴール</b></span>';
-    for (let n = 0; n < S.goal; n += step) if (S.goal - n >= step) ax += `<span style="bottom:${pos(n)}%">${n}点</span>`;
+    const max = maxScore(), pos = n => Math.min(100, Math.max(0, n / max * 100));
+    // 目盛りは5点ごとと満点。満点のすぐ下の目盛りは重なるので出さない
+    let ax = `<span style="bottom:100%">${max}点</span>`;
+    for (let n = 0; n < max; n += 5) if (max - n >= 2) ax += `<span style="bottom:${pos(n)}%">${n}点</span>`;
     $('ax').innerHTML = ax;
     const box = $('race');
     for (const [id, el] of lanes) if (!list.some(p => p.id === id)) { el.remove(); lanes.delete(id); }
@@ -93,18 +92,18 @@ Quiz.unlock('host').then(bank => {
       }
       el.querySelector('.sc').textContent = p.score + '点';
       el.querySelector('.sub').textContent = S.phase === 'lobby' ? (p.senior ? '半年以上' : '半年未満') : `${p.rank}位 正解${p.right}問`;
-      el.querySelector('.ladder').style.setProperty('--n', S.goal);
+      el.querySelector('.ladder').style.setProperty('--n', max);
       const r = el.querySelector('.climber'), pop = el.querySelector('.pop');
       r.style.bottom = pos(p.score) + '%';
       if (+el.dataset.score !== p.score) {
         el.dataset.score = p.score;
         r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
       }
-      const text = S.phase === 'question' ? (p.c ? '回答済み' : '') : S.phase === 'reveal' ? (p.goal ? 'ゴール！' : p.ok ? '正解 +1' : p.c ? '不正解' : '未回答') : S.phase === 'final' && p.goal ? 'ゴール！' : '';
+      const text = S.phase === 'question' ? (p.c ? '回答済み' : '') : S.phase === 'reveal' ? (p.ok ? '正解 +1' : p.c ? '不正解' : '未回答') : S.phase === 'final' && p.rank === 1 ? '優勝！' : '';
       pop.hidden = !text; pop.textContent = text;
-      pop.classList.toggle('ng', S.phase === 'reveal' && !p.ok && !p.goal);
+      pop.classList.toggle('ng', S.phase === 'reveal' && !p.ok);
     }
-    if (S.phase === 'lobby') for (let n = list.length; n < 5; n++) box.insertAdjacentHTML('beforeend', `<div class="lane empty"><div class="course"><div class="run"><div class="ladder" style="--n:${S.goal}"></div></div></div><div class="who"><span class="nm">参加待ち</span></div></div>`);
+    if (S.phase === 'lobby') for (let n = list.length; n < 5; n++) box.insertAdjacentHTML('beforeend', `<div class="lane empty"><div class="course"><div class="run"><div class="ladder" style="--n:${max}"></div></div></div><div class="who"><span class="nm">参加待ち</span></div></div>`);
   }
 
   function drawStage(list) {
@@ -177,17 +176,13 @@ Quiz.unlock('host').then(bank => {
   // ---- 問題と設定 ----
   let resetArmed = false;
   const locked = i => S.phase !== 'lobby' && i <= S.i; // 出題済みの問題は、並べ替えと削除をしない
-  function goalMsg() {
-    const n = S.questions.length;
-    $('goalmsg').textContent = `ゴールに必要な正解数: 半年未満 ${Math.max(0, S.goal - START_JUNIOR)}問、半年以上 ${S.goal - START_SENIOR}問（いま全${n}問${n < S.goal - START_SENIOR ? '。半年以上の人は届きません' : ''}）`;
-  }
   function drawDlg() {
     $('qs').innerHTML = S.questions.map((x, i) => `<fieldset data-i="${i}"><legend>第${i + 1}問</legend>
 <textarea id="t${x.id}" data-f="text" rows="2" aria-label="問題文" placeholder="問題文。空欄は［　］と書くと枠になります">${esc(x.text)}</textarea>
 ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r${x.id}${j}" data-a="${j}" ${x.answer.includes(j) ? 'checked' : ''}>正解</label><input type="text" id="c${x.id}${j}" data-c="${j}" aria-label="選択肢${j + 1}" placeholder="選択肢${j + 1}" value="${esc(c)}"></div>`).join('')}
 <div class="row"><button type="button" data-act="up" ${i === 0 || locked(i - 1) ? 'disabled' : ''}>上へ</button><button type="button" data-act="down" ${i === S.questions.length - 1 || locked(i) ? 'disabled' : ''}>下へ</button><button type="button" data-act="more" ${x.choices.length >= 6 || locked(i) ? 'disabled' : ''}>選択肢を増やす</button><button type="button" data-act="less" ${x.choices.length <= 2 || locked(i) ? 'disabled' : ''}>選択肢を減らす</button><button type="button" data-act="del" ${locked(i) ? 'disabled' : ''}>この問題を削除</button></div></fieldset>`).join('');
     $('ps').innerHTML = Object.entries(S.players).map(([id, p]) => `<div class="row"><strong>${esc(p.name)}</strong><button type="button" data-kick="${id}">参加を取り消す</button></div>`).join('');
-    $('goal').value = S.goal; goalMsg();
+    $('maxmsg').textContent = `満点は、半年未満の人が${maxScore()}点、半年以上の人が${START_SENIOR + S.questions.length}点です（全${S.questions.length}問）。`;
     resetArmed = false; $('reset').textContent = 'ゲームを最初からにする';
   }
   $('open').addEventListener('click', () => { $('dlgerr').textContent = ''; drawDlg(); $('dlg').showModal(); });
@@ -216,7 +211,6 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
     S.edited = false; S.ver = ''; refill(); $('dlgerr').textContent = '用意された問題に戻しました。'; commit(); drawDlg();
   });
   $('add').addEventListener('click', () => { const x = newQ(); S.questions.push(x); S.edited = true; commit(); drawDlg(); $('t' + x.id).focus(); });
-  $('goal').addEventListener('change', e => { S.goal = Math.min(50, Math.max(START_JUNIOR + 1, Math.round(+e.target.value) || 10)); S.edited = true; e.target.value = S.goal; commit(); goalMsg(); });
   $('ps').addEventListener('click', e => {
     const id = e.target.dataset.kick;
     if (!id) return;
@@ -228,7 +222,7 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
   });
   $('save').addEventListener('click', () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ goal: S.goal, questions: S.questions }, null, 2)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ questions: S.questions }, null, 2)], { type: 'application/json' }));
     a.download = '研修クイズの問題.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   });
@@ -252,7 +246,7 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="checkbox" id="r$
       return newQ(String(x.text), choices, [x.answer ?? []].flat().filter(v => Number.isInteger(v) && v >= 0 && v < choices.length).sort());
     });
     if (!qs.length) throw new Error('empty');
-    S.questions = qs; S.goal = Math.min(50, Math.max(START_JUNIOR + 1, Math.round(+d.goal) || 10));
+    S.questions = qs;
   }
   // 用意された問題（vault.js）が新しくなっていたら入れ替える。画面で編集した問題は上書きしない
   function refill() {

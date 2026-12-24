@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="../quiz.css?v=5">
+  <link rel="stylesheet" href="../quiz.css?v=6">
 </head>
 <body>
   <!-- 研修クイズの管理者画面（Teams で画面共有する側）。問題と正解は vault.js に暗号化して入っていて、管理者用のパスワードで開く -->
@@ -32,7 +32,11 @@
       <section class="stage" id="stage" aria-live="polite"></section>
       <div class="bar"><p class="msg" id="msg"></p><button type="button" id="undo" hidden>発表を取り消す</button><button type="button" class="main" id="next"></button></div>
     </div>
-    <section class="race" id="race" aria-label="全員の達成状況"><div class="ax"><div class="run" id="ax"></div></div></section>
+    <section class="race" id="race" aria-label="全員の達成状況"><svg class="sky" viewBox="0 0 700 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="610" cy="78" r="34" fill="#fff3c9"/>
+      <g fill="#fff" opacity=".85"><path d="M70 120a22 22 0 0 1 36-17 30 30 0 0 1 56 6 20 20 0 0 1 6 39H78a16 16 0 0 1-8-28Z"/><path d="M420 200a18 18 0 0 1 30-13 25 25 0 0 1 46 5 16 16 0 0 1 5 32h-74a13 13 0 0 1-7-24Z"/><path d="M190 330a15 15 0 0 1 25-11 21 21 0 0 1 38 4 14 14 0 0 1 4 27h-62a11 11 0 0 1-5-20Z"/></g>
+      <path d="M0 470c90-70 190-60 290-10s250 20 410-50v250H0Z" fill="#d5ead9"/><path d="M0 540c130-50 260-30 380 0s220 10 320-30v150H0Z" fill="#bfdfc8"/>
+    </svg><div class="ax"><div class="run" id="ax"></div></div></section>
   </main>
   <dialog id="dlg" aria-labelledby="dlgt">
     <div class="dlg">
@@ -40,7 +44,7 @@
       <p class="warn">正解が見えます。Teams で画面共有する前に編集してください。</p>
       <div id="qs"></div>
       <div class="row"><button type="button" id="add">問題を追加</button><button type="button" id="restore">用意された問題に戻す</button></div>
-      <div class="row"><label for="goal">ゴールの点数</label><input type="number" id="goal" min="1" max="50" style="width:90px"><span id="goalmsg"></span></div>
+      <p id="maxmsg"></p>
       <div id="ps"></div>
       <div class="row"><button type="button" id="save">問題をファイルに保存</button><button type="button" id="load">ファイルから読み込む</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="問題ファイル"></div>
       <div class="row"><button type="button" id="reset">ゲームを最初からにする</button><span id="resetmsg">参加者と点数が消えます。問題とURLは残ります。</span></div>
@@ -49,8 +53,8 @@
     </div>
   </dialog>
   <script src="../mqtt.min.js"></script>
-  <script src="../vault.js?v=5"></script>
-  <script src="../quiz.js?v=5"></script>
-  <script src="host.js?v=5"></script>
+  <script src="../vault.js?v=6"></script>
+  <script src="../quiz.js?v=6"></script>
+  <script src="host.js?v=6"></script>
 </body>
 </html>
