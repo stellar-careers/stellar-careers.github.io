@@ -116,7 +116,7 @@ Quiz.unlock('host').then(bank => {
       h = `<p class="no">結果発表</p><p class="q">優勝は ${list.filter(p => p.rank === 1).map(p => esc(p.name) + 'さん').join('、')}！</p><ol class="podium">${[...list].sort((a, b) => a.rank - b.rank).map(p => `<li><b>${p.rank}位</b><span>${esc(p.name)}</span><span>正解${p.right}問</span><strong>${p.score}点</strong></li>`).join('')}</ol>`;
     } else {
       const open = S.phase === 'reveal';
-      h = `<p class="no">第${S.i + 1}問（全${S.questions.length}問）${x.answer.length > 1 ? ' <span class="multi">複数回答</span>' : ''}</p><p class="q">${qText(x.text)}</p><ul class="choices">` + x.choices.map((c, i) => {
+      h = `<p class="no">第${S.i + 1}問（全${S.questions.length}問）</p><p class="q">${x.answer.length > 1 ? '<span class="many">複数回答あり<small>当てはまるものをすべて選んでください</small></span>' : ''}${qText(x.text)}</p><ul class="choices">` + x.choices.map((c, i) => {
         const n = list.filter(p => p.c?.includes(i)).length;
         const inner = `<b>${i + 1}</b><span>${esc(c)}</span>`;
         const r = x.answer.includes(i);

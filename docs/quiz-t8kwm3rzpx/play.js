@@ -31,8 +31,8 @@ Quiz.unlock('player').then(({ token }) => {
       const a = me.ans?.q === st.q.id ? me.ans.c : null, got = (st.acks[me.id] || 0) >= me.rev;
       const sel = st.q.multi ? (draft.q === st.q.id ? draft.c : a || []) : a || [];
       const sent = a && Quiz.same(sel, a);
-      const msg = sent ? (got ? '回答しました。発表までは選び直せます。' : '送信しています…') : st.q.multi ? '当てはまるものをすべて選び、「回答する」を押してください。' : '答えを1つ選んでください。';
-      return `${no}<h2>${qText(st.q.text)}</h2>${st.q.multi ? '<p><strong class="multi">複数回答</strong> 全部合っていれば正解です。</p>' : ''}${choices(sel, null, false)}${st.q.multi ? `<button type="button" class="main" data-send ${!sel.length || sent ? 'disabled' : ''}>${sent ? '回答済み' : '回答する'}</button>` : ''}<p><strong>${msg}</strong></p>`;
+      const msg = sent ? (got ? '回答しました。発表までは選び直せます。' : '送信しています…') : st.q.multi ? '選び終わったら「回答する」を押してください。全部合っていれば正解です。' : '答えを1つ選んでください。';
+      return `${no}<h2>${st.q.multi ? '<span class="many">複数回答あり<small>当てはまるものをすべて選んでください</small></span>' : ''}${qText(st.q.text)}</h2>${choices(sel, null, false)}${st.q.multi ? `<button type="button" class="main" data-send ${!sel.length || sent ? 'disabled' : ''}>${sent ? '回答済み' : '回答する'}</button>` : ''}<p><strong>${msg}</strong></p>`;
     }
     if (st.phase === 'reveal') {
       const r = p.c == null ? ['ng', '時間切れ'] : p.ok ? ['ok', '正解！ +1点'] : ['ng', '残念、不正解'];
