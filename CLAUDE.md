@@ -226,6 +226,11 @@ Icons use Material Symbols with `textContent` (e.g., `el.textContent = 'pause'`)
 - `coach-privacy/`（アプリ用のプライバシーポリシー）は残している
 - style.css の `coach-*` と main.js のタブ処理は未使用のまま残っている
 
+### quiz-t8kwm3rzpx（社内研修のクイズ。2026-12）
+- `/quiz-t8kwm3rzpx/` が参加者画面、`/quiz-t8kwm3rzpx/host/` が管理者画面。noindex で、どこからもリンクしない
+- 問題と正解は管理者のブラウザ（localStorage）に保存する。このリポジトリは公開なので、問題と正解をコードに書かない
+- 画面どうしの通信は公開の MQTT 中継（3つ同時）を通し、参加URLの # 以降の鍵で暗号化する。`mqtt.min.js` は npm の mqtt 5.17.0
+
 ### insight/{id}
 - 30+ article pages at depth 2
 - Article IDs can start with `-` (e.g., `-ilnF14x`)
