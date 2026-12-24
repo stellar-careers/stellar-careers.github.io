@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研修クイズ 管理者画面</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="../../assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&amp;display=swap">
+  <link rel="stylesheet" href="../quiz.css?v=8">
+</head>
+<body>
+  <!-- 研修クイズの管理者画面（Teams で画面共有する側）。問題と正解は vault.js に暗号化して入っていて、管理者用のパスワードで開く -->
+  <form class="card gate" id="gate" hidden>
+    <h2>研修クイズ</h2>
+    <label for="pass">管理者用のパスワード</label>
+    <input type="password" id="pass" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <button class="main" type="submit">開く</button>
+    <p class="err" id="gateerr" role="alert"></p>
+  </form>
+  <main class="host" id="app" hidden>
+    <header>
+      <h1>研修クイズ</h1>
+      <span class="net" id="net">接続中</span>
+      <button type="button" id="copy">参加URLをコピー</button>
+      <button type="button" id="open">問題と設定</button>
+      <button type="button" id="reset">リセット</button>
+    </header>
+    <div class="ask">
+      <section class="stage" id="stage" aria-live="polite"></section>
+      <div class="bar"><p class="msg" id="msg"></p><button type="button" id="undo" hidden>発表を取り消す</button><button type="button" class="main" id="next"></button></div>
+    </div>
+    <section class="race" id="race" aria-label="全員の達成状況"></section>
+  </main>
+  <dialog id="dlg" aria-labelledby="dlgt">
+    <div class="dlg">
+      <h2 id="dlgt">問題と設定</h2>
+      <p class="warn">正解が見えます。Teams で画面共有する前に編集してください。</p>
+      <div id="qs"></div>
+      <div class="row"><button type="button" id="add">問題を追加</button><button type="button" id="restore">用意された問題に戻す</button></div>
+      <p id="maxmsg"></p>
+      <div id="ps"></div>
+      <div class="row"><button type="button" id="save">問題をファイルに保存</button><button type="button" id="load">ファイルから読み込む</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="問題ファイル"></div>
+      <p class="err" id="dlgerr" role="alert"></p>
+      <div class="row end"><button type="button" class="main" id="close">閉じる</button></div>
+    </div>
+  </dialog>
+  <dialog class="ask-reset" id="rdlg" aria-labelledby="rdlgt">
+    <div class="dlg">
+      <h2 id="rdlgt">最初からやり直しますか？</h2>
+      <p id="rmsg"></p>
+      <p>問題、参加URL、パスワードはそのままです。</p>
+      <div class="row end"><button type="button" id="rno">やめる</button><button type="button" class="main" id="ryes">リセットする</button></div>
+    </div>
+  </dialog>
+  <script src="../mqtt.min.js"></script>
+  <script src="../vault.js?v=8"></script>
+  <script src="../quiz.js?v=8"></script>
+  <script src="host.js?v=8"></script>
+</body>
+</html>

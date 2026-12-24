@@ -226,6 +226,15 @@ Icons use Material Symbols with `textContent` (e.g., `el.textContent = 'pause'`)
 - `coach-privacy/`（アプリ用のプライバシーポリシー）は残している
 - style.css の `coach-*` と main.js のタブ処理は未使用のまま残っている
 
+### quiz-t8kwm3rzpx（社内研修のクイズ。2026-12。研修が終わったら消す）
+- `/quiz-t8kwm3rzpx/` が参加者画面、`/quiz-t8kwm3rzpx/host/` が管理者画面。noindex で、どこからもリンクしない
+- どちらもパスワードが必要（参加者用と管理者用は別）。このリポジトリは公開なので、問題・正解・パスワードをそのまま書かない。
+  元データは git に入れない `quiz-private/`（questions.json と secret.json）にあり、
+  `node quiz-private/build.mjs` で暗号化して `vault.js` を作る
+- 画面どうしの通信は公開の MQTT 中継（3つ同時）を通し、参加URLの # 以降とパスワードから作る鍵で暗号化する。`mqtt.min.js` は npm の mqtt 5.17.0
+- **消し方**: `docs/quiz-t8kwm3rzpx/` を丸ごと削除して main に入れる。これだけで両方の画面が開けなくなる（ほかのページは参照していない）。
+  あわせて `scripts/seo.py` の `NOINDEX_OK` の2件とこの節、手元の `quiz-private/` も消す
+
 ### insight/{id}
 - 30+ article pages at depth 2
 - Article IDs can start with `-` (e.g., `-ilnF14x`)

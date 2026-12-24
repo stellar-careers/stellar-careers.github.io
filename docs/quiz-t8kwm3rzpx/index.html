@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研修クイズ</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&amp;display=swap">
+  <link rel="stylesheet" href="quiz.css?v=8">
+</head>
+<body>
+  <!-- 研修クイズの参加者画面。参加URLの # 以降で部屋を見分ける。どこからもリンクしない・検索に出さない -->
+  <form class="card gate" id="gate" hidden>
+    <h2>研修クイズ</h2>
+    <label for="pass">参加者用のパスワード</label>
+    <input type="text" id="pass" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <button class="main" type="submit">開く</button>
+    <p class="err" id="gateerr" role="alert"></p>
+  </form>
+  <main class="play" id="app" hidden>
+    <header><h1>研修クイズ</h1><span class="net" id="net">接続中</span></header>
+    <section class="card" id="card" aria-live="polite"><h2>読み込み中です</h2></section>
+    <form class="card" id="join" hidden>
+      <h2>ユーザー名を入れて参加</h2>
+      <label for="name">ユーザー名（ニックネームでもOK）</label>
+      <input type="text" id="name" maxlength="12" autocomplete="off" required>
+      <fieldset class="pick">
+        <legend>勤続年数</legend>
+        <label><input type="radio" name="ten" value="junior" required>半年未満<small>ボーナス5点つき<br>5点からスタート</small></label>
+        <label><input type="radio" name="ten" value="senior" required>半年以上<small>ボーナスなし<br>0点からスタート</small></label>
+      </fieldset>
+      <button class="main" type="submit">ゲーム開始</button>
+      <button type="button" id="resume" hidden></button>
+    </form>
+    <section class="race" id="race" aria-label="全員の達成状況" hidden></section>
+  </main>
+  <script src="mqtt.min.js"></script>
+  <script src="vault.js?v=8"></script>
+  <script src="quiz.js?v=8"></script>
+  <script src="play.js?v=8"></script>
+</body>
+</html>
