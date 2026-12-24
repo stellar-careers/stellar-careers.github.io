@@ -10,30 +10,36 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="../quiz.css">
+  <link rel="stylesheet" href="../quiz.css?v=3">
 </head>
 <body>
-  <!-- 研修クイズの管理者画面（Teams で画面共有する側）。問題と正解はこのブラウザの中だけに保存し、公開リポジトリには置かない -->
-  <main class="host">
+  <!-- 研修クイズの管理者画面（Teams で画面共有する側）。問題と正解は vault.js に暗号化して入っていて、管理者用のパスワードで開く -->
+  <form class="card gate" id="gate" hidden>
+    <h2>研修クイズ</h2>
+    <label for="pass">管理者用のパスワード</label>
+    <input type="password" id="pass" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <button class="main" type="submit">開く</button>
+    <p class="err" id="gateerr" role="alert"></p>
+  </form>
+  <main class="host" id="app" hidden>
     <header>
       <h1>研修クイズ</h1>
       <span class="net" id="net">接続中</span>
       <button type="button" id="copy">参加URLをコピー</button>
       <button type="button" id="open">問題と設定</button>
     </header>
-    <section class="stage" id="stage" aria-live="polite"></section>
-    <section class="race" aria-label="レースの状況">
-      <div class="scale"><span></span><div class="ax" id="ax"></div></div>
-      <div class="lanes" id="lanes"></div>
-    </section>
-    <div class="bar"><p class="msg" id="msg"></p><button type="button" id="undo" hidden>発表を取り消す</button><button type="button" class="main" id="next"></button></div>
+    <div class="ask">
+      <section class="stage" id="stage" aria-live="polite"></section>
+      <div class="bar"><p class="msg" id="msg"></p><button type="button" id="undo" hidden>発表を取り消す</button><button type="button" class="main" id="next"></button></div>
+    </div>
+    <section class="race" id="race" aria-label="全員の達成状況"><div class="ax"><div class="run" id="ax"></div></div></section>
   </main>
   <dialog id="dlg" aria-labelledby="dlgt">
     <div class="dlg">
       <h2 id="dlgt">問題と設定</h2>
       <p class="warn">正解が見えます。Teams で画面共有する前に編集してください。</p>
       <div id="qs"></div>
-      <div class="row"><button type="button" id="add">問題を追加</button></div>
+      <div class="row"><button type="button" id="add">問題を追加</button><button type="button" id="restore">用意された問題に戻す</button></div>
       <div class="row"><label for="goal">ゴールの点数</label><input type="number" id="goal" min="1" max="50" style="width:90px"><span id="goalmsg"></span></div>
       <div id="ps"></div>
       <div class="row"><button type="button" id="save">問題をファイルに保存</button><button type="button" id="load">ファイルから読み込む</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="問題ファイル"></div>
@@ -43,7 +49,8 @@
     </div>
   </dialog>
   <script src="../mqtt.min.js"></script>
-  <script src="../quiz.js"></script>
-  <script src="host.js?v=2"></script>
+  <script src="../vault.js?v=3"></script>
+  <script src="../quiz.js?v=3"></script>
+  <script src="host.js?v=3"></script>
 </body>
 </html>
