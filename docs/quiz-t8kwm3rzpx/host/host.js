@@ -10,9 +10,9 @@
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S?.code) S = {
     code: hex(24), rev: 0, goal: 7, ...fresh(),
-    questions: [newQ('2026年卒でも応募可能なのは［　　］である。', ['（選択肢1）', '（選択肢2）', 'ゲイン', 'フィールドマネジメント'])],
+    questions: [newQ('2026年卒でも応募可能なのは［　　］である。', ['ATカーニー', 'BCG', 'ベイン', 'フィールドマネジメント'])],
   };
-  let net = null, online = false, armed = false, saveErr = false, stageHtml = '';
+  let dead = false, net = null, online = false, armed = false, saveErr = false, stageHtml = '';
   const joinUrl = new URL('../#' + S.code, location.href).href;
   const q = () => S.questions[S.i];
   const ready = x => x.text.trim() && x.choices.filter(c => c.trim()).length >= 2 && x.choices.every(c => c.trim());
@@ -36,7 +36,7 @@
   }
 
   function publish() {
-    if (!net) return;
+    if (!net || dead) return;
     const x = q(), show = S.phase === 'question' || S.phase === 'reveal', open = S.phase === 'reveal';
     net.publish('s', {
       rev: S.rev, game: S.game, phase: S.phase, goal: S.goal, removed: S.removed,
@@ -48,12 +48,14 @@
     });
   }
   function commit() {
+    if (dead) return;
     S.rev = Math.max(Date.now(), S.rev + 1);
     try { localStorage.setItem(KEY, JSON.stringify(S)); saveErr = false; } catch (e) { saveErr = true; }
     publish(); draw();
   }
 
   function receive(topic, m) {
+    if (dead) return;
     const id = topic.slice(2);
     if (!/^[0-9a-f]{16}$/.test(id) || m.game !== S.game || S.removed.includes(id)) return;
     let p = S.players[id];
@@ -129,6 +131,7 @@
   }
 
   function draw() {
+    if (dead) return;
     const list = standings(), x = q(), n = list.length, a = list.filter(p => p.c != null).length;
     drawStage(list); drawRace(list);
     $('net').textContent = online ? '接続済み' : '接続中';
@@ -237,28 +240,48 @@ ${x.choices.map((c, j) => `<div class="opt"><label><input type="radio" id="r${x.
     if (!f) return;
     if (S.phase !== 'lobby') { $('dlgerr').textContent = 'ゲーム中は読み込めません。先に「ゲームを最初からにする」を押してください。'; return; }
     try {
-      const d = JSON.parse(await f.text());
-      const qs = d.questions.map(x => {
-        const choices = x.choices.map(String).slice(0, 6);
-        if (choices.length < 2) throw new Error('choices');
-        return { ...newQ(String(x.text), choices), answer: Number.isInteger(x.answer) && x.answer >= 0 && x.answer < choices.length ? x.answer : null };
-      });
-      if (!qs.length) throw new Error('empty');
-      S.questions = qs; S.goal = Math.min(50, Math.max(1, Math.round(+d.goal) || 7));
+      takeIn(JSON.parse(await f.text()));
       $('dlgerr').textContent = ''; commit(); drawDlg();
     } catch (err) { $('dlgerr').textContent = 'このファイルは読み込めませんでした。「問題をファイルに保存」で作ったファイルを選んでください。'; }
   });
 
+  // 問題データを取り込む。形が違えば例外を投げ、いまの問題は変えない
+  function takeIn(d) {
+    const qs = d.questions.map(x => {
+      const choices = x.choices.map(String).slice(0, 6);
+      if (choices.length < 2) throw new Error('choices');
+      return { ...newQ(String(x.text), choices), answer: Number.isInteger(x.answer) && x.answer >= 0 && x.answer < choices.length ? x.answer : null };
+    });
+    if (!qs.length) throw new Error('empty');
+    S.questions = qs; S.goal = Math.min(50, Math.max(1, Math.round(+d.goal) || 7));
+  }
+  // host/#q=… のリンクで開いたら、# 以降に入っている問題（base64url の JSON）を取り込む。
+  // # 以降はサーバーへ送られず、公開リポジトリにも残らない
+  function takeInFromLink() {
+    const m = /^#q=([\w-]+)$/.exec(location.hash);
+    if (!m) return;
+    // 画面共有で正解の入ったURLが見えないよう、先にアドレス欄から消す
+    history.replaceState(null, '', location.pathname);
+    if (S.phase !== 'lobby' && !confirm('ゲームの途中です。最初からにして、リンクの問題に入れ替えますか？')) return;
+    try {
+      takeIn(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))));
+      if (S.phase !== 'lobby') Object.assign(S, fresh());
+    } catch (e) { alert('リンクから問題を読み込めませんでした。リンクが途中で切れていないか確認してください。'); }
+  }
+
   function start() {
+    takeInFromLink();
+    addEventListener('hashchange', () => { takeInFromLink(); armed = false; commit(); });
     commit();
     Quiz.connect({ code: S.code, topics: ['p/+'], onStatus: s => { online = s; draw(); }, onMessage: receive }).then(n => { net = n; publish(); });
     // 途中で切れた参加者が追いつけるよう、いまの状態を送り続ける
     setInterval(publish, 4000);
   }
-  // 管理者画面を2つ開くと状態がぶつかるので、後から開いた方は止める
+  // 管理者画面を2つ開くと状態がぶつかるので、後から開いた方に引き継いで、前の方は止める
   if (!navigator.locks) start();
-  else navigator.locks.request(KEY, { signal: AbortSignal.timeout(2000) }, () => { start(); return new Promise(() => {}); }).catch(() => {
-    $('stage').innerHTML = '<p class="q">管理者画面は別のタブで開いています</p><p>そちらのタブを使ってください。閉じた場合は、このページを再読み込みしてください。</p>';
-    for (const id of ['next', 'open', 'copy']) $(id).disabled = true;
+  else navigator.locks.request(KEY, { steal: true }, () => { start(); return new Promise(() => {}); }).catch(() => {
+    dead = true;
+    if ($('dlg').open) $('dlg').close();
+    document.querySelector('.host').innerHTML = '<section class="stage"><p class="q">新しく開いた管理者画面に切り替わりました</p><p>このタブは閉じてください。</p></section>';
   });
 }
